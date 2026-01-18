@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sembako Jaya Super - Retail Modern</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        
+        .product-card { 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #e2e8f0;
+        }
+        .product-card:hover { 
+            transform: translateY(-4px); 
+            box-shadow: 0 12px 25px -5px rgba(0,0,0,0.1);
+            border-color: #16a34a;
+        }
+        
+        .img-container {
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .img-container img {
+            mix-blend-mode: multiply;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.05));
+            transition: transform 0.3s ease;
+        }
+        .product-card:hover img {
+            transform: scale(1.1);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* Custom Checkbox for Payment */
+        .payment-radio:checked + label {
+            border-color: #16a34a;
+            background-color: #f0fdf4;
+            color: #16a34a;
+            box-shadow: 0 0 0 1px #16a34a;
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Navigasi -->
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="container mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <h1 class="text-xl font-extrabold text-green-600 flex items-center gap-2 tracking-tight">
+                    <i class="fas fa-store"></i> <span>SEMBAKO JAYA</span>
+                </h1>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="toggleAdminMode()" id="adminBtn" class="bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-sm">
+                    <span id="adminBtnText">Mode Admin</span>
+                </button>
+                <div class="relative cursor-pointer bg-green-50 text-green-600 p-2.5 rounded-xl border border-green-100 hover:bg-green-100 transition-colors" onclick="toggleCart()">
+                    <i class="fas fa-shopping-basket text-lg"></i>
+                    <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full h-5 w-5 flex items-center justify-center font-bold border-2 border-white shadow-sm">0</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header & Search -->
+    <header class="bg-white border-b border-slate-100 py-10 px-4">
+        <div class="container mx-auto max-w-4xl text-center">
+            <div id="adminStatus" class="hidden mb-6 bg-blue-50 border border-blue-200 p-3 rounded-2xl text-xs font-bold text-blue-700 animate-pulse">
+                <i class="fas fa-user-shield mr-2"></i> PANEL ADMINISTRATOR AKTIF
+            </div>
+            <div class="relative mb-6 max-w-2xl mx-auto">
+                <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari kebutuhan dapur Anda..." class="w-full p-4 pl-14 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-green-500 focus:bg-white outline-none transition-all shadow-inner">
+                <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            </div>
+            <div class="flex items-center gap-2 justify-center">
+                <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar max-w-full" id="categoryFilter"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Grid Produk -->
+    <main class="container mx-auto p-4 md:p-8">
+        <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4"></div>
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-slate-400">
+            <i class="fas fa-search text-5xl mb-4"></i>
+            <p class="font-bold">Produk tidak ditemukan</p>
+        </div>
+    </main>
+
+    <!-- Sidebar Keranjang -->
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full md:w-[400px] bg-white shadow-2xl z-[60] transform translate-x-full transition-transform duration-500 border-l border-slate-100">
+        <div class="p-6 h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-xl font-black text-slate-800 tracking-tight">STRUK BELANJA</h3>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Sembako Jaya Super</p>
+                </div>
+                <button onclick="toggleCart()" class="h-10 w-10 flex items-center justify-center bg-slate-100 rounded-full text-slate-500 hover:bg-red-50 hover:text-red-500 transition-all">&times;</button>
+            </div>
+            
+            <div id="cart-items" class="flex-grow overflow-y-auto space-y-3 no-scrollbar pb-4 border-b border-slate-100 mb-4"></div>
+            
+            <div class="space-y-4">
+                <!-- Rincian Harga -->
+                <div class="bg-slate-50 p-4 rounded-2xl space-y-2 border border-slate-100">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-500 uppercase">
+                        <span>Jumlah Barang</span>
+                        <span id="summary-qty">0 items</span>
+                    </div>
+                    <div class="flex justify-between text-lg font-black text-slate-900 border-t border-slate-200 pt-2">
+                        <span>Total Bayar</span>
+                        <span id="cart-total" class="text-green-600">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Metode Pembayaran -->
+                <div>
+                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 px-1">Pilih Metode Pembayaran</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="relative">
+                            <input type="radio" name="payment" id="pay-cod" value="COD (Bayar di Tempat)" class="payment-radio hidden" checked>
+                            <label for="pay-cod" class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-slate-200 cursor-pointer transition-all hover:bg-slate-50">
+                                <i class="fas fa-truck-fast mb-2 text-lg"></i>
+                                <span class="text-xs font-black">C O D</span>
+                            </label>
+                        </div>
+                        <div class="relative">
+                            <input type="radio" name="payment" id="pay-transfer" value="Transfer Bank" class="payment-radio hidden">
+                            <label for="pay-transfer" class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-slate-200 cursor-pointer transition-all hover:bg-slate-50">
+                                <i class="fas fa-university mb-2 text-lg"></i>
+                                <span class="text-xs font-black">TRANSFER</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkout()" class="w-full bg-green-600 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-green-700 shadow-xl shadow-green-100 flex items-center justify-center gap-3 transition-all active:scale-[0.98]">
+                    <i class="fab fa-whatsapp text-xl"></i> Kirim ke WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Produk (Admin) -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-black text-slate-800">Edit Data Produk</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase ml-1">Nama Barang</label>
+                    <input type="text" id="edit-name" class="w-full p-4
